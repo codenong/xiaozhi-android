@@ -3,6 +3,7 @@ package com.codenong.xiaozhi.audio
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.PowerManager
 import android.util.Log
 
@@ -40,6 +41,7 @@ class MusicPlayer(
         isBuffering = true
         deferredStart = deferStart
         pausedByUserOrChat = false
+        Log.i(TAG, "play(title=$currentTitle, defer=$deferStart, url=$url)")
         notifyState()
 
         val mp = MediaPlayer()
@@ -54,6 +56,7 @@ class MusicPlayer(
         mp.setOnPreparedListener { player ->
             synchronized(this) {
                 if (mediaPlayer !== player) return@setOnPreparedListener
+                Log.i(TAG, "onPrepared: title=$currentTitle, deferredStart=$deferredStart")
                 isPrepared = true
                 isBuffering = false
                 if (lastPositionMs > 0) {
@@ -86,7 +89,10 @@ class MusicPlayer(
             true
         }
         runCatching {
-            mp.setDataSource(url)
+            val headers = mapOf(
+                "User-Agent" to "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+            )
+            mp.setDataSource(context, Uri.parse(url), headers)
             mp.prepareAsync()
         }.onFailure { err ->
             Log.e(TAG, "Failed to prepare audio URL: ${err.message}", err)
