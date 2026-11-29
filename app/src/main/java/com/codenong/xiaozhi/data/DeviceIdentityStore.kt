@@ -95,6 +95,13 @@ class DeviceIdentityStore(context: Context) {
         prefs.edit().putInt(KEY_MUSIC_DUCK_THRESHOLD, threshold.coerceIn(100, 1500)).apply()
     }
 
+    fun getMusicDuckVolumePercent(): Int =
+        prefs.getInt(KEY_MUSIC_DUCK_VOLUME_PERCENT, DEFAULT_MUSIC_DUCK_VOLUME_PERCENT).coerceIn(5, 50)
+
+    fun setMusicDuckVolumePercent(percent: Int) {
+        prefs.edit().putInt(KEY_MUSIC_DUCK_VOLUME_PERCENT, percent.coerceIn(5, 50)).apply()
+    }
+
     fun isPowerSaveEnabled(): Boolean = prefs.getBoolean(KEY_POWER_SAVE_ENABLED, false)
 
     fun setPowerSaveEnabled(enabled: Boolean) {
@@ -124,6 +131,8 @@ class DeviceIdentityStore(context: Context) {
         private const val KEY_POWER_SAVE_ENABLED = "power_save_enabled"
         private const val KEY_MUSIC_DUCK_THRESHOLD = "music_duck_threshold"
         const val DEFAULT_MUSIC_DUCK_THRESHOLD = 300
+        private const val KEY_MUSIC_DUCK_VOLUME_PERCENT = "music_duck_volume_percent"
+        const val DEFAULT_MUSIC_DUCK_VOLUME_PERCENT = 15
         private const val KEY_CUSTOM_EXIT_WORD = "custom_exit_word"
         private const val KEY_CUSTOM_WAKE_TOKENS = "custom_wake_tokens"
         private const val KEY_CUSTOM_EXIT_TOKENS = "custom_exit_tokens"

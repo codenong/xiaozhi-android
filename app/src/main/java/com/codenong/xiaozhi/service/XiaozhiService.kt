@@ -69,6 +69,7 @@ data class XiaozhiUiState(
     val handsFreeWakeEnabled: Boolean = true,
     val powerSaveEnabled: Boolean = false,
     val musicDuckThreshold: Int = DeviceIdentityStore.DEFAULT_MUSIC_DUCK_THRESHOLD,
+    val musicDuckVolumePercent: Int = DeviceIdentityStore.DEFAULT_MUSIC_DUCK_VOLUME_PERCENT,
     val aecAvailable: Boolean = false,
     val availableWakeWords: List<String> = emptyList(),
     val activeWakeWord: String = "",
@@ -336,6 +337,8 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
 
         val savedPowerSave = identityStore.isPowerSaveEnabled()
         val savedDuckThreshold = identityStore.getMusicDuckThreshold()
+        val savedDuckVolumePercent = identityStore.getMusicDuckVolumePercent()
+        musicPlayer.setDuckedVolumePercent(savedDuckVolumePercent)
         audioEngine.powerSaveEnabled = savedPowerSave
         audioEngine.musicDuckThreshold = savedDuckThreshold.toLong()
         val identity = identityStore.getIdentity()
@@ -356,6 +359,7 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
                 deviceId = identity.deviceId,
                 powerSaveEnabled = savedPowerSave,
                 musicDuckThreshold = savedDuckThreshold,
+                musicDuckVolumePercent = savedDuckVolumePercent,
                 aecAvailable = hasAec,
                 availableWakeWords = entries,
                 activeWakeWord = effectiveWake,
@@ -888,6 +892,13 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
         identityStore.setMusicDuckThreshold(clamped)
         audioEngine.musicDuckThreshold = clamped.toLong()
         _uiState.update { it.copy(musicDuckThreshold = clamped) }
+    }
+
+    fun updateMusicDuckVolumePercent(percent: Int) {
+        val clamped = percent.coerceIn(5, 50)
+        identityStore.setMusicDuckVolumePercent(clamped)
+        musicPlayer.setDuckedVolumePercent(clamped)
+        _uiState.update { it.copy(musicDuckVolumePercent = clamped) }
     }
 
     fun updateOtaUrl(newUrl: String) {

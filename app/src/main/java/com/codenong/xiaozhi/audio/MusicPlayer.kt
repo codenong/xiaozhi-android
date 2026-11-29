@@ -27,6 +27,8 @@ class MusicPlayer(
     private var pausedByUserOrChat: Boolean = false
     @Volatile
     private var isDucked: Boolean = false
+    @Volatile
+    private var duckedVolume: Float = 0.15f
 
     @Synchronized
     fun play(url: String, title: String?, deferStart: Boolean, seekToMs: Int = 0) {
@@ -58,7 +60,7 @@ class MusicPlayer(
                     runCatching { player.seekTo(lastPositionMs) }
                     lastPositionMs = 0
                 }
-                val vol = if (isDucked) 0.25f else 1.0f
+                val vol = if (isDucked) duckedVolume else 1.0f
                 runCatching { player.setVolume(vol, vol) }
                 if (!deferredStart && !pausedByUserOrChat) {
                     runCatching { player.start() }
@@ -161,12 +163,20 @@ class MusicPlayer(
     }
 
     @Synchronized
+    fun setDuckedVolumePercent(percent: Int) {
+        duckedVolume = percent.coerceIn(5, 50) / 100f
+        if (isDucked) {
+            runCatching { mediaPlayer?.setVolume(duckedVolume, duckedVolume) }
+        }
+    }
+
+    @Synchronized
     fun setDucked(ducked: Boolean) {
         if (isDucked == ducked) return
         isDucked = ducked
-        val vol = if (ducked) 0.25f else 1.0f
+        val vol = if (ducked) duckedVolume else 1.0f
         runCatching { mediaPlayer?.setVolume(vol, vol) }
-        Log.i(TAG, if (ducked) "Music ducked to 25% volume" else "Music restored to 100% volume")
+        Log.i(TAG, if (ducked) "Music ducked to ${(duckedVolume * 100).toInt()}% volume" else "Music restored to 100% volume")
     }
 
     @Synchronized

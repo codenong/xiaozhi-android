@@ -140,6 +140,10 @@ class XiaozhiViewModel(application: Application) : AndroidViewModel(application)
         service?.updateMusicDuckThreshold(threshold)
     }
 
+    fun updateMusicDuckVolumePercent(percent: Int) {
+        service?.updateMusicDuckVolumePercent(percent)
+    }
+
     fun updateOtaUrl(newUrl: String) = service?.updateOtaUrl(newUrl)
 
     fun saveUpdateUrl(url: String) {

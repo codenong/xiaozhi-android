@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
                 },
                 onSaveOtaUrl = { viewModel.updateOtaUrl(it) },
                 onSaveMusicDuckThreshold = { viewModel.updateMusicDuckThreshold(it) },
+                onSaveMusicDuckVolumePercent = { viewModel.updateMusicDuckVolumePercent(it) },
                 onSaveUpdateUrl = { viewModel.saveUpdateUrl(it) },
                 onSaveGuideUrl = { viewModel.saveGuideUrl(it) },
                 resolvedGuideUrl = viewModel.resolveGuideUrl(),

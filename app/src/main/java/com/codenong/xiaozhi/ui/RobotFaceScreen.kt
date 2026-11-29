@@ -98,6 +98,7 @@ fun RobotFaceScreen(
     onUpdatePromptKeywords: (String, String, String, String) -> Result<Unit>,
     onSaveOtaUrl: (String) -> Unit,
     onSaveMusicDuckThreshold: (Int) -> Unit = {},
+    onSaveMusicDuckVolumePercent: (Int) -> Unit = {},
     onSaveUpdateUrl: (String) -> Unit,
     onSaveGuideUrl: (String) -> Unit,
     resolvedGuideUrl: String,
@@ -437,6 +438,7 @@ fun RobotFaceScreen(
     if (showSettings) {
         var draftOtaUrl by remember(state.otaUrl) { mutableStateOf(state.otaUrl) }
         var draftDuckThreshold by remember(state.musicDuckThreshold) { mutableStateOf(state.musicDuckThreshold) }
+        var draftDuckVolumePercent by remember(state.musicDuckVolumePercent) { mutableStateOf(state.musicDuckVolumePercent) }
 
         AlertDialog(
             onDismissRequest = { showSettings = false },
@@ -459,6 +461,15 @@ fun RobotFaceScreen(
                         onValueChange = { draftDuckThreshold = (it / 50f).toInt() * 50 },
                         valueRange = 100f..1200f,
                         steps = 21
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("压低后音乐音量: ${draftDuckVolumePercent}%", fontSize = 13.sp)
+                    Text("默认 15%；手机麦和喇叭距离近，压得越低越容易唤醒", fontSize = 11.sp, color = Color.Gray)
+                    Slider(
+                        value = draftDuckVolumePercent.toFloat(),
+                        onValueChange = { draftDuckVolumePercent = (it / 5f).toInt() * 5 },
+                        valueRange = 5f..50f,
+                        steps = 8
                     )
 
                     Spacer(Modifier.height(8.dp))
@@ -535,6 +546,9 @@ fun RobotFaceScreen(
                     }
                     if (draftDuckThreshold != state.musicDuckThreshold) {
                         onSaveMusicDuckThreshold(draftDuckThreshold)
+                    }
+                    if (draftDuckVolumePercent != state.musicDuckVolumePercent) {
+                        onSaveMusicDuckVolumePercent(draftDuckVolumePercent)
                     }
                     showSettings = false
                 }) {
