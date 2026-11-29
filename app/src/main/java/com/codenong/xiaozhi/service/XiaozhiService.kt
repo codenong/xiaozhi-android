@@ -1300,11 +1300,14 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
 
     override fun onTtsSentence(text: String) {
         Log.i("XiaozhiTTS", "onTtsSentence: $text")
+        if (!isUserDisconnecting && _uiState.value.deviceState == DeviceState.LISTENING) {
+            onTtsStart()
+        }
         _uiState.update { it.copy(subtitle = text) }
     }
 
     override fun onAudioPacket(opusBytes: ByteArray) {
-        if (_uiState.value.deviceState != DeviceState.LISTENING) {
+        if (!isUserDisconnecting && _uiState.value.deviceState != DeviceState.IDLE) {
             audioEngine.enqueueAudioPacket(opusBytes)
         }
     }
