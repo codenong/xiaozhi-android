@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
                     viewModel.updatePromptKeywords(wake, exit, wakeTok, exitTok)
                 },
                 onSaveOtaUrl = { viewModel.updateOtaUrl(it) },
+                onSaveMusicDuckThreshold = { viewModel.updateMusicDuckThreshold(it) },
                 onSaveUpdateUrl = { viewModel.saveUpdateUrl(it) },
                 onSaveGuideUrl = { viewModel.saveGuideUrl(it) },
                 resolvedGuideUrl = viewModel.resolveGuideUrl(),

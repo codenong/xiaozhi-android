@@ -136,6 +136,10 @@ class XiaozhiViewModel(application: Application) : AndroidViewModel(application)
         service?.setAecTestActive(active)
     }
 
+    fun updateMusicDuckThreshold(threshold: Int) {
+        service?.updateMusicDuckThreshold(threshold)
+    }
+
     fun updateOtaUrl(newUrl: String) = service?.updateOtaUrl(newUrl)
 
     fun saveUpdateUrl(url: String) {

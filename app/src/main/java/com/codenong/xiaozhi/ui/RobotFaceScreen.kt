@@ -38,6 +38,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -96,6 +97,7 @@ fun RobotFaceScreen(
     onPreviewPromptTokens: (String) -> String,
     onUpdatePromptKeywords: (String, String, String, String) -> Result<Unit>,
     onSaveOtaUrl: (String) -> Unit,
+    onSaveMusicDuckThreshold: (Int) -> Unit = {},
     onSaveUpdateUrl: (String) -> Unit,
     onSaveGuideUrl: (String) -> Unit,
     resolvedGuideUrl: String,
@@ -434,6 +436,7 @@ fun RobotFaceScreen(
 
     if (showSettings) {
         var draftOtaUrl by remember(state.otaUrl) { mutableStateOf(state.otaUrl) }
+        var draftDuckThreshold by remember(state.musicDuckThreshold) { mutableStateOf(state.musicDuckThreshold) }
 
         AlertDialog(
             onDismissRequest = { showSettings = false },
@@ -447,6 +450,15 @@ fun RobotFaceScreen(
                         onValueChange = { draftOtaUrl = it },
                         label = { Text("OTA 服务器地址") },
                         singleLine = true
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("音乐压低触发阈值 (avgAmp): $draftDuckThreshold", fontSize = 13.sp)
+                    Text("默认 300；数值越小远距离越容易压低音乐", fontSize = 11.sp, color = Color.Gray)
+                    Slider(
+                        value = draftDuckThreshold.toFloat(),
+                        onValueChange = { draftDuckThreshold = (it / 50f).toInt() * 50 },
+                        valueRange = 100f..1200f,
+                        steps = 21
                     )
 
                     Spacer(Modifier.height(8.dp))
@@ -520,6 +532,9 @@ fun RobotFaceScreen(
                 Button(onClick = {
                     if (draftOtaUrl.trim() != state.otaUrl) {
                         onSaveOtaUrl(draftOtaUrl)
+                    }
+                    if (draftDuckThreshold != state.musicDuckThreshold) {
+                        onSaveMusicDuckThreshold(draftDuckThreshold)
                     }
                     showSettings = false
                 }) {

@@ -63,6 +63,9 @@ class AudioEngine(
     var isMusicPlaying: Boolean = false
 
     @Volatile
+    var musicDuckThreshold: Long = 300L
+
+    @Volatile
     var isTtsSpeaking: Boolean = false
 
     @Volatile
@@ -211,20 +214,17 @@ class AudioEngine(
                         val now = System.currentTimeMillis()
                         val avgAmp = averageAmplitude(pcmBuffer, read)
                         if (isMusicPlaying) {
-                            val dynThreshold = computeDynamicMusicDuckThreshold()
-                            if (avgAmp > dynThreshold) {
+                            val threshold = musicDuckThreshold.coerceIn(100L, 1500L)
+                            if (avgAmp > threshold) {
                                 musicDuckUntilMs = now + MUSIC_DUCK_HANGOVER_MS
                                 if (!isMusicDucked) {
                                     isMusicDucked = true
-                                    Log.d("XiaozhiAudio", "Post-AEC speech energy avgAmp=$avgAmp > dynThreshold=$dynThreshold (ema=${musicAmbientEma.toLong()}), ducking music")
+                                    Log.d("XiaozhiAudio", "Post-AEC speech energy avgAmp=$avgAmp > threshold=$threshold, ducking music")
                                     onWakeSpeechEnergy(true)
                                 }
-                            } else {
-                                musicAmbientEma = musicAmbientEma * 0.92 + avgAmp * 0.08
-                                if (isMusicDucked && now >= musicDuckUntilMs) {
-                                    isMusicDucked = false
-                                    onWakeSpeechEnergy(false)
-                                }
+                            } else if (isMusicDucked && now >= musicDuckUntilMs) {
+                                isMusicDucked = false
+                                onWakeSpeechEnergy(false)
                             }
                         } else {
                             musicAmbientEma = 200.0
