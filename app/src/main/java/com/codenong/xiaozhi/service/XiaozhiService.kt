@@ -467,7 +467,7 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
             "XiaozhiKWS",
             "handleWakeWordTriggered('$keyword'): state=$state, net=$isNetworkAvailable, hasWs=${cachedWsConfig != null}, wsConnected=${wsClient.isConnected()}"
         )
-        if (state == DeviceState.IDLE || (state == DeviceState.LISTENING && !wsClient.isConnected())) {
+        if (state == DeviceState.IDLE || state == DeviceState.LISTENING) {
             pendingWakeKeyword = keyword
             startConversation()
         } else if (state == DeviceState.SPEAKING) {
@@ -1177,6 +1177,9 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
         ignoreNextTtsStop = false
         _uiState.update { it.copy(deviceState = DeviceState.SPEAKING) }
         audioEngine.exitWordEnabled = true
+        if (_uiState.value.deviceState == DeviceState.IDLE) {
+            return
+        }
         if (isRealtimeMode() && hasMicPermission) {
             audioEngine.startConversationCapture(
                 _uiState.value.activeWakeWord.ifBlank { null },
