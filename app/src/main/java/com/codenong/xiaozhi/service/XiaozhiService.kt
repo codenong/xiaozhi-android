@@ -116,6 +116,7 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
     private var deferredMusicJob: Job? = null
     private var connectTimeoutJob: Job? = null
     private var endConversationFallbackJob: Job? = null
+    private var musicGraceJob: Job? = null
     private var deferredCallJob: Job? = null
 
     private lateinit var batteryAlertMonitor: BatteryAlertMonitor
@@ -491,26 +492,58 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
         runCatching { fallbackRingtone?.stop() }
         fallbackRingtone = null
         deferredMusicJob?.cancel()
+        musicGraceJob?.cancel()
         val shouldDefer = _uiState.value.deviceState != DeviceState.IDLE
         musicPlayer.play(url, title, deferStart = shouldDefer)
         if (shouldDefer) {
             deferredMusicJob = serviceScope.launch {
-                delay(2500)
+                delay(12000L)
                 if (musicPlayer.hasDeferredStart()) {
-                    startMusicAndReturnIdle()
+                    startMusicWithGraceWindow()
                 }
             }
         }
     }
 
-    private fun startMusicAndReturnIdle() {
+    private fun startMusicWithGraceWindow() {
         deferredMusicJob?.cancel()
+        musicGraceJob?.cancel()
         musicPlayer.startDeferred()
+        if (_uiState.value.deviceState == DeviceState.IDLE) return
+
+        // 参照智伴 1X：起播后保留 10 秒开麦监听窗口，方便直接喊“停下/换一首”
+        if (hasMicPermission && wsClient.isConnected()) {
+            Log.i("XiaozhiAudio", "Music started: keeping LISTENING for 10s grace window")
+            if (isRealtimeMode()) {
+                _uiState.update {
+                    it.copy(
+                        deviceState = DeviceState.LISTENING,
+                        emotion = "listening",
+                        emoji = "👂",
+                        subtitle = "音乐已开始（10秒内可直接说话换歌或喊停）",
+                        errorMessage = null
+                    )
+                }
+            } else {
+                startListeningInternal()
+            }
+            musicGraceJob = serviceScope.launch {
+                delay(10000L)
+                Log.i("XiaozhiAudio", "Music 10s grace window expired, closing WS and entering IDLE")
+                finishMusicGraceAndEnterIdle()
+            }
+        } else {
+            finishMusicGraceAndEnterIdle()
+        }
+    }
+
+    private fun finishMusicGraceAndEnterIdle() {
+        musicGraceJob?.cancel()
         if (_uiState.value.deviceState != DeviceState.IDLE) {
             isUserDisconnecting = true
             ignoreNextTtsStop = false
             audioEngine.notifyTtsSpeaking(false)
-        audioEngine.exitWordEnabled = false
+            audioEngine.exitWordEnabled = false
             wsClient.sendStopListening()
             if (_uiState.value.powerSaveEnabled) {
                 audioEngine.pausePlayback()
@@ -519,6 +552,7 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
                 audioEngine.clearPlayback()
             }
             audioEngine.restoreAudioMode()
+            wsClient.disconnect()
             _uiState.update {
                 it.copy(
                     deviceState = DeviceState.IDLE,
@@ -1051,7 +1085,13 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
         endConversationFallbackJob?.cancel()
         endConversationFallbackJob = serviceScope.launch {
             delay(2500L)
-            if (pendingEndConversationAfterTts) {
+            if (musicGraceJob?.isActive == true) {
+            musicGraceJob?.cancel()
+            if (musicPlayer.isActive()) {
+                musicPlayer.pause()
+            }
+        }
+        if (pendingEndConversationAfterTts) {
                 pendingEndConversationAfterTts = false
                 closeWsAndReturnToWakeStandby()
             }
@@ -1149,6 +1189,13 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
     }
 
     override fun onSttText(text: String) {
+        if (musicGraceJob?.isActive == true) {
+            Log.i("XiaozhiAudio", "User spoke during 10s music grace window, pausing music")
+            musicGraceJob?.cancel()
+            if (musicPlayer.isActive()) {
+                musicPlayer.pause()
+            }
+        }
         if (isRealtimeMode() && _uiState.value.deviceState == DeviceState.SPEAKING) {
             audioEngine.notifyTtsSpeaking(false)
             audioEngine.clearPlayback()
@@ -1223,11 +1270,11 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
         if (resumeMusicAfterVolumeTts) {
             resumeMusicAfterVolumeTts = false
             musicPlayer.resume()
-            startMusicAndReturnIdle()
+            startMusicWithGraceWindow()
             return
         }
         if (musicPlayer.hasDeferredStart()) {
-            startMusicAndReturnIdle()
+            startMusicWithGraceWindow()
             return
         }
         if (isRealtimeMode() && hasMicPermission) {
