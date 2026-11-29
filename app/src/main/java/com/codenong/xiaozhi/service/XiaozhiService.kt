@@ -324,7 +324,7 @@ class XiaozhiService : Service(), XiaozhiSocketListener {
             },
             onVoiceActivity = { /* 可用于本地打断优化 */ },
             onWakeSpeechEnergy = { active ->
-                if (musicPlayer.isActive()) {
+                if (!active || musicPlayer.isActive()) {
                     musicPlayer.setDucked(active)
                 }
             }

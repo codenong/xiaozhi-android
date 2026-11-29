@@ -114,6 +114,10 @@ class MusicPlayer(
         val mp = mediaPlayer ?: return false
         pausedByUserOrChat = true
         deferredStart = false
+        if (isDucked) {
+            isDucked = false
+            runCatching { mp.setVolume(1.0f, 1.0f) }
+        }
         if (isPrepared && mp.isPlaying) {
             lastPositionMs = runCatching { mp.currentPosition }.getOrDefault(0)
             runCatching { mp.pause() }
@@ -139,6 +143,10 @@ class MusicPlayer(
         }
         pausedByUserOrChat = false
         deferredStart = false
+        if (isDucked) {
+            isDucked = false
+        }
+        runCatching { mp.setVolume(1.0f, 1.0f) }
         if (!isPrepared) {
             notifyState()
             return true

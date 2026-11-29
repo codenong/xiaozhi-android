@@ -421,6 +421,7 @@ class AudioEngine(
     }
 
     fun restoreAudioMode() {
+        if (audioManager.mode == AudioManager.MODE_NORMAL) return
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 audioManager.clearCommunicationDevice()
