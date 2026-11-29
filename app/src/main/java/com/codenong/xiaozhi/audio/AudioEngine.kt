@@ -387,9 +387,9 @@ class AudioEngine(
         val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVol)
         val volRatio = curVol.toFloat() / maxVol.toFloat()
-        val volBased = (300L + (volRatio * 700f).toLong()).coerceAtLeast(350L)
-        val emaBased = (musicAmbientEma * 2.2).toLong()
-        return maxOf(volBased, emaBased).coerceAtMost(1800L)
+        val volBased = (250L + (volRatio * 350f).toLong()).coerceAtLeast(300L)
+        val emaBased = (musicAmbientEma * 1.6).toLong()
+        return maxOf(volBased, emaBased).coerceAtMost(900L)
     }
 
     private fun averageAmplitude(pcm: ShortArray, length: Int): Long {
